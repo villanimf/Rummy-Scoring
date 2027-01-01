@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d6a49">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Rummy Score Pad</title>
+<style>
+html{color-scheme:light}
+body{margin:0}
+/* Layout: one narrow column built for a phone held over a card table.
+   Totals up top, a fast entry sheet in the middle, round history underneath. */
+:root{
+  --bg:#eef1ee;
+  --surface:#fafcfa;
+  --field:#ffffff;
+  --fg:#16241c;
+  --muted:#58695f;
+  --line:#d2dbd4;
+  --accent:#1d6a49;
+  --on-accent:#f4fbf7;
+  --lead:#a87414;
+  --neg:#b03a2a;
+  --display:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+  --mono:ui-monospace,'SFMono-Regular','Roboto Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1913;
+    --surface:#15251c;
+    --field:#0e1913;
+    --fg:#e5eee8;
+    --muted:#92a79b;
+    --line:#26392e;
+    --accent:#5fcf9b;
+    --on-accent:#06140c;
+    --lead:#e3b64f;
+    --neg:#f0816f;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1913;
+  --surface:#15251c;
+  --field:#0e1913;
+  --fg:#e5eee8;
+  --muted:#92a79b;
+  --line:#26392e;
+  --accent:#5fcf9b;
+  --on-accent:#06140c;
+  --lead:#e3b64f;
+  --neg:#f0816f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg);
+  color:var(--fg);
+  font-family:var(--display);
+  font-size:16px;
+  line-height:1.4;
+  padding-block:16px 40px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2,p{margin:0}
+h1{font-size:1.75rem;font-weight:700;letter-spacing:-.01em;text-wrap:balance;line-height:1.1}
+h2{font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.rule{color:var(--muted);font-size:.9rem;margin-top:4px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{
+  min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);font-weight:700;
+}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.danger{color:var(--neg);border-color:var(--neg);background:transparent}
+.btn.small{min-height:40px;padding:0 14px;font-size:.9rem}
+.btn[disabled]{opacity:.4;cursor:default}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+
+.banner{
+  background:var(--accent);color:var(--on-accent);border-radius:14px;padding:14px 16px;
+  font-weight:700;text-wrap:balance;
+}
+
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+  display:flex;flex-direction:column;gap:6px;min-width:0;
+}
+.tile.lead{border-color:var(--lead);box-shadow:inset 0 0 0 1px var(--lead)}
+.tn{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.suit{color:var(--muted);font-family:system-ui,sans-serif;font-variant-emoji:text}
+.tag{
+  margin-left:auto;font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--lead);font-weight:700;white-space:nowrap;
+}
+.tot{font-family:var(--mono);font-weight:600;font-size:2.25rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.neg{color:var(--neg)}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
+.to-go{font-size:.78rem;color:var(--muted);font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.in{display:flex;flex-direction:column;gap:4px;min-width:0}
+.in label{font-size:.85rem;font-weight:700;display:flex;gap:6px;min-width:0}
+.field{display:flex;gap:6px}
+.sign{
+  width:48px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
+  font-family:var(--mono);font-weight:600;font-size:1.1rem;flex:none;
+}
+.score{
+  flex:1;min-width:0;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--field);
+  color:var(--fg);font-family:var(--mono);font-weight:600;font-size:1.4rem;padding:0 12px;
+  font-variant-numeric:tabular-nums;text-align:right;
+}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions .primary{flex:1;min-width:140px}
+
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-size:.75rem;color:var(--muted);font-weight:700;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td{font-family:var(--mono);font-weight:500}
+td.neg{color:var(--neg)}
+tr.is-edit td{background:color-mix(in srgb, var(--accent) 14%, transparent)}
+.rb{
+  font-family:var(--mono);font-weight:600;font-size:.85rem;background:transparent;border:1px solid var(--line);
+  border-radius:8px;min-height:36px;min-width:44px;padding:0 8px;
+}
+.empty{color:var(--muted);font-size:.95rem}
+.hint{color:var(--muted);font-size:.85rem}
+
+.setup .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.setup label.t{font-weight:700}
+.setup input.num{
+  width:110px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--field);
+  color:var(--fg);font-family:var(--mono);font-weight:600;font-size:1.2rem;padding:0 12px;text-align:right;
+}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.plist li{display:flex;gap:8px;align-items:center}
+.plist input{
+  flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--field);
+  color:var(--fg);font:inherit;font-weight:700;padding:0 12px;
+}
+@media (prefers-reduced-motion: reduce){ .bar i{transition:none} }
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+(function(){
+  var KEY='rummy-score-pad-v1';
+  var SUITS=['♠︎','♥︎','♦︎','♣︎','♠︎','♥︎'];
+  var DEF={players:['Player 1','Player 2'],rounds:[],target:500,mode:'high'};
+  var S=load();
+  var draft=[], editing=null, showSetup=S.rounds.length===0, confirmNew=false, confirmTimer=null;
+  var app=document.getElementById('app');
+
+  function load(){
+    try{
+      var raw=localStorage.getItem(KEY);
+      if(raw){
+        var o=JSON.parse(raw);
+        if(o && Array.isArray(o.players) && Array.isArray(o.rounds)) return Object.assign({},DEF,o);
+      }
+    }catch(e){}
+    return JSON.parse(JSON.stringify(DEF));
+  }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function $(id){ return document.getElementById(id); }
+
+  function totals(){
+    return S.players.map(function(_,i){
+      return S.rounds.reduce(function(a,r){ return a+(r[i]||0); },0);
+    });
+  }
+  function leaders(T){
+    if(!S.rounds.length) return [];
+    var best=S.mode==='high'?Math.max.apply(null,T):Math.min.apply(null,T);
+    return T.map(function(t,i){return t===best?i:-1;}).filter(function(i){return i>=0;});
+  }
+  function gameOver(T){
+    return S.target>0 && S.rounds.length>0 && T.some(function(t){return t>=S.target;});
+  }
+  function names(list){
+    var n=list.map(function(i){return esc(S.players[i]);});
+    if(n.length<=1) return n.join('');
+    return n.slice(0,-1).join(', ')+' and '+n[n.length-1];
+  }
+  function clean(v){
+    v=v.replace(/[^\d-]/g,'');
+    var neg=v.charAt(0)==='-';
+    v=v.replace(/-/g,'');
+    return (neg?'-':'')+v.slice(0,5);
+  }
+  function num(v){ var x=parseInt(v,10); return isNaN(x)?0:x; }
+
+  function render(){
+    var T=totals(), n=S.players.length, over=gameOver(T), lead=leaders(T), h='';
+
+    h+='<header class="top"><div><h1>Rummy Score Pad</h1><p class="rule">'+
+      (S.target>0?'Game to '+S.target+' · ':'No target · ')+
+      (S.mode==='high'?'highest total wins':'lowest total wins')+'</p></div>'+
+      '<button class="btn small" data-act="setup" aria-expanded="'+showSetup+'">'+(showSetup?'Done':'Setup')+'</button></header>';
+
+    if(showSetup){
+      h+='<section class="card setup" aria-label="Game setup">'+
+        '<div class="row"><label class="t" for="target">Game ends at</label>'+
+        '<input class="num" id="target" type="text" inputmode="numeric" autocomplete="off" data-field="target" value="'+S.target+'"></div>'+
+        '<p class="hint">Set to 0 to play without a target.</p>'+
+        '<div class="seg" role="group" aria-label="Who wins">'+
+          '<button data-act="mode" data-v="high" aria-pressed="'+(S.mode==='high')+'">Highest wins</button>'+
+          '<button data-act="mode" data-v="low" aria-pressed="'+(S.mode==='low')+'">Lowest wins</button></div>'+
+        '<h2>Players</h2><ul class="plist">';
+      S.players.forEach(function(p,i){
+        h+='<li><input id="pn'+i+'" data-field="name" data-i="'+i+'" value="'+esc(p)+'" aria-label="Player '+(i+1)+' name" autocomplete="off">'+
+          '<button class="btn small" data-act="rm" data-i="'+i+'"'+(n<=2?' disabled':'')+'>Remove</button></li>';
+      });
+      h+='</ul><div class="actions">'+
+        (n<6?'<button class="btn" data-act="addp">Add player</button>':'')+
+        '<button class="btn danger" data-act="newgame">'+(confirmNew?'Tap again to clear all rounds':'New game')+'</button></div></section>';
+    }
+
+    if(over){
+      h+='<div class="banner" role="status">Game over. '+names(lead)+(lead.length>1?' tie':' wins')+' at '+T[lead[0]]+'.</div>';
+    }
+
+    h+='<section class="tiles" aria-label="Totals">';
+    S.players.forEach(function(p,i){
+      var t=T[i], pct=S.target>0?Math.max(0,Math.min(100,t/S.target*100)):0;
+      var isLead=lead.indexOf(i)>=0;
+      h+='<article class="tile'+(isLead?' lead':'')+'"><div class="tn"><span class="suit">'+SUITS[i]+'</span><span class="nm">'+esc(p)+'</span>'+
+        (isLead?'<span class="tag">Leading</span>':'')+'</div>'+
+        '<div class="tot'+(t<0?' neg':'')+'">'+t+'</div>';
+      if(S.target>0){
+        h+='<div class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'+
+          '<div class="to-go">'+(t>=S.target?'target reached':(S.target-t)+' to go')+'</div>';
+      }
+      h+='</article>';
+    });
+    h+='</section>';
+
+    h+='<section class="card" id="entry" aria-label="Enter scores"><h2>'+
+      (editing!==null?'Editing round '+(editing+1):'Round '+(S.rounds.length+1))+'</h2><div class="ins">';
+    S.players.forEach(function(p,i){
+      h+='<div class="in"><label for="s'+i+'"><span class="suit">'+SUITS[i]+'</span><span class="nm">'+esc(p)+'</span></label>'+
+        '<div class="field"><button class="sign" data-act="sign" data-i="'+i+'" aria-label="Flip sign for '+esc(p)+'">±</button>'+
+        '<input class="score" id="s'+i+'" data-i="'+i+'" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="'+
+        esc(draft[i]!==undefined?draft[i]:'')+'"></div></div>';
+    });
+    h+='</div><div class="actions"><button class="btn primary" data-act="add">'+(editing!==null?'Save changes':'Add round')+'</button>';
+    if(editing!==null){
+      h+='<button class="btn" data-act="cancel">Cancel</button><button class="btn danger" data-act="del">Delete round</button>';
+    }
+    h+='</div></section>';
+
+    h+='<section class="card" aria-label="Round history"><h2>Rounds</h2>';
+    if(!S.rounds.length){
+      h+='<p class="empty">No rounds yet. Enter each hand’s scores above and tap Add round.</p>';
+    }else{
+      h+='<div class="scroll"><table><thead><tr><th scope="col">Round</th>';
+      S.players.forEach(function(p){ h+='<th scope="col">'+esc(p)+'</th>'; });
+      h+='</tr></thead><tbody>';
+      for(var r=S.rounds.length-1;r>=0;r--){
+        h+='<tr'+(editing===r?' class="is-edit"':'')+'><td><button class="rb" data-act="edit" data-r="'+r+'" aria-label="Edit round '+(r+1)+'">R'+(r+1)+'</button></td>';
+        S.players.forEach(function(_,i){
+          var v=S.rounds[r][i]||0;
+          h+='<td'+(v<0?' class="neg"':'')+'>'+v+'</td>';
+        });
+        h+='</tr>';
+      }
+      h+='</tbody></table></div><p class="hint">Tap a round number to fix a score.</p>';
+    }
+    h+='</section>';
+
+    app.innerHTML=h;
+  }
+
+  function focusFirst(){ var el=$('s0'); if(el) el.focus(); }
+
+  function addRound(){
+    var any=S.players.some(function(_,i){ return (draft[i]||'')!==''; });
+    if(!any){ focusFirst(); return; }
+    var row=S.players.map(function(_,i){ return num(draft[i]); });
+    if(editing!==null){ S.rounds[editing]=row; } else { S.rounds.push(row); }
+    editing=null; draft=[]; save(); render(); focusFirst();
+  }
+
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-act]'); if(!b) return;
+    var act=b.getAttribute('data-act'), i=parseInt(b.getAttribute('data-i'),10);
+    if(act!=='newgame' && confirmNew){ confirmNew=false; clearTimeout(confirmTimer); }
+    switch(act){
+      case 'setup': showSetup=!showSetup; render(); break;
+      case 'mode': S.mode=b.getAttribute('data-v'); save(); render(); break;
+      case 'addp':
+        S.players.push('Player '+(S.players.length+1));
+        S.rounds=S.rounds.map(function(r){ var c=r.slice(); c.push(0); return c; });
+        save(); render(); break;
+      case 'rm':
+        if(S.players.length<=2) break;
+        S.players.splice(i,1);
+        S.rounds=S.rounds.map(function(r){ var c=r.slice(); c.splice(i,1); return c; });
+        draft.splice(i,1); save(); render(); break;
+      case 'newgame':
+        if(!confirmNew){
+          confirmNew=true; render();
+          confirmTimer=setTimeout(function(){ confirmNew=false; render(); },4000);
+        }else{
+          clearTimeout(confirmTimer); confirmNew=false;
+          S.rounds=[]; draft=[]; editing=null; save(); render();
+        }
+        break;
+      case 'sign':
+        var el=$('s'+i), v=draft[i]||'';
+        v=v.charAt(0)==='-'?v.slice(1):'-'+v;
+        draft[i]=v; el.value=v; el.focus(); break;
+      case 'add': addRound(); break;
+      case 'edit':
+        editing=parseInt(b.getAttribute('data-r'),10);
+        draft=S.rounds[editing].map(String); render();
+        $('entry').scrollIntoView({block:'center'}); break;
+      case 'cancel': editing=null; draft=[]; render(); break;
+      case 'del':
+        if(editing!==null){ S.rounds.splice(editing,1); editing=null; draft=[]; save(); render(); }
+        break;
+    }
+  });
+
+  document.addEventListener('input',function(e){
+    var t=e.target;
+    if(t.classList && t.classList.contains('score')){
+      var i=parseInt(t.getAttribute('data-i'),10), c=clean(t.value);
+      if(c!==t.value) t.value=c;
+      draft[i]=c;
+    }
+  });
+
+  document.addEventListener('change',function(e){
+    var t=e.target, f=t.getAttribute&&t.getAttribute('data-field');
+    if(f==='target'){ S.target=Math.max(0,num(t.value)); save(); render(); }
+    if(f==='name'){
+      var i=parseInt(t.getAttribute('data-i'),10);
+      S.players[i]=t.value.trim()||('Player '+(i+1)); save(); render();
+    }
+  });
+
+  document.addEventListener('keydown',function(e){
+    var t=e.target;
+    if(e.key==='Enter' && t.classList && t.classList.contains('score')){
+      e.preventDefault();
+      var i=parseInt(t.getAttribute('data-i'),10), nx=$('s'+(i+1));
+      if(nx) nx.focus(); else addRound();
+    }
+  });
+
+  render();
+  if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>
